@@ -20,6 +20,7 @@ from .auth import current_user, researcher, User
 from .schemas import ProjectInput, ScenarioInput, Consent, StartTrial, Evaluation, EventInput
 from .imports import parse_projects, MAX_BYTES
 from .science import frozen, present, digest, ScienceUnavailable
+from .deposited import ScienceInputError
 from .instruments import instruments
 from .research import enrollment_query
 from .limits import BodyLimitMiddleware
@@ -71,6 +72,12 @@ async def security_headers(request: Request, call_next):
 async def science_unavailable(request, exc):
     from fastapi.responses import JSONResponse
     return JSONResponse(status_code=503, content={'detail': str(exc), 'code': 'ENGINE_UNAVAILABLE'})
+
+
+@app.exception_handler(ScienceInputError)
+async def science_input_invalid(request, exc):
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=422, content={'detail': str(exc), 'code': 'ENGINE_INPUT_INVALID'})
 
 
 @app.exception_handler(SQLAlchemyError)
