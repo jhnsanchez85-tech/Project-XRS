@@ -1,0 +1,10 @@
+.env
+.env.*
+!*.example
+projectxrs-original.b64
+research-private
+__pycache__
+tests
+.pytest_cache
+.ruff_cache
+*.pyc
