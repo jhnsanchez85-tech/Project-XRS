@@ -1,8 +1,4 @@
-"""Fail-closed integration boundary. This is NOT the ProjectXRS algorithm.
-
-The original source and its real API are not available in this checkout. A reviewed
-adapter must implement the contract documented in docs/reproducibility.md.
-"""
+"""Fail-closed boundary for frozen adapters and the original deposited v2.1 package."""
 import hashlib
 import importlib.util
 import json
@@ -10,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from .config import settings
+from .deposited import DepositedAdapter, ScienceInputError
 
 
 class ScienceUnavailable(Exception):
@@ -58,24 +55,44 @@ class FrozenEngine:
             manifest = json.loads(raw)
             if manifest['version'] != '2.1':
                 raise ValueError('Wrong engine version')
-            for required in ('adapter.py', 'canonical.json', 'ranking.json', 'gold-standard.json'):
+            deposited = manifest.get('format') == 'projectxrs-mendeley-v2.1'
+            required_files = ('CHECKSUMS_SHA256.txt', '04_code/reproduce_projectxrs_v2_1.py',
+                              '04_code/projectxrs_v2_0_complete.py',
+                              '04_code/projectxrs_explainability_engine_v1.py',
+                              '01_data/raw/ProjectXRS_Final_Gold_Standard_v1.2_PUBLIC.csv') if deposited else (
+                                  'adapter.py', 'canonical.json', 'ranking.json', 'gold-standard.json')
+            for required in required_files:
                 if required not in manifest['files']:
                     raise ValueError('Required artifact missing')
             for name, sha in manifest['files'].items():
                 file = (root / name).resolve()
                 if not file.is_relative_to(root) or hashlib.sha256(file.read_bytes()).hexdigest() != sha:
                     raise ValueError('Artifact integrity failure')
-            spec = importlib.util.spec_from_file_location('frozen_projectxrs_adapter', root / 'adapter.py')
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            adapter = module.load(root)
-            canonical = json.loads((root / 'canonical.json').read_text(encoding='utf-8'))
-            if not canonical:
-                raise ValueError('Canonical cases missing')
-            for case in canonical:
-                actual = self.validate(adapter.recommend(case['input']))
-                if actual != case['expected_public_output']:
-                    raise ValueError('Canonical recommendation fidelity mismatch')
+            if deposited:
+                if any(str(path.relative_to(root)).replace('\\', '/') not in manifest['files']
+                       for path in root.rglob('*') if path.is_file() and path.suffix.lower() == '.py'):
+                    raise ValueError('Unmanifested scientific code')
+                # Every deposited checksum entry must be covered by the trust pin.
+                for line in (root / 'CHECKSUMS_SHA256.txt').read_text().splitlines():
+                    sha, name = line.split(None, 1)
+                    if manifest['files'].get(name.strip()) != sha:
+                        raise ValueError('Incomplete deposited manifest')
+                if not cfg.scientific_python:
+                    raise ValueError('Isolated scientific Python is not configured')
+                adapter = DepositedAdapter(root, cfg.scientific_python)
+                adapter.check()
+            else:
+                spec = importlib.util.spec_from_file_location('frozen_projectxrs_adapter', root / 'adapter.py')
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                adapter = module.load(root)
+                canonical = json.loads((root / 'canonical.json').read_text(encoding='utf-8'))
+                if not canonical:
+                    raise ValueError('Canonical cases missing')
+                for case in canonical:
+                    actual = self.validate(adapter.recommend(case['input']))
+                    if actual != case['expected_public_output']:
+                        raise ValueError('Canonical recommendation fidelity mismatch')
             self.adapter = adapter
             self.fingerprint = cfg.artifact_manifest_sha256
             self.manifest = manifest
@@ -102,6 +119,8 @@ class FrozenEngine:
         # No re-ranking, normalization, weights, or synthetic fallbacks here.
         try:
             return self.validate(self.adapter.recommend(scenario))
+        except ScienceInputError:
+            raise
         except Exception:
             raise ScienceUnavailable('Frozen engine could not produce a validated result') from None
 
