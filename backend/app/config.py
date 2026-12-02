@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     frontend_origin: str = 'http://localhost:3000'
     artifact_directory: str = '/research-private'
     artifact_manifest_sha256: str = ''
+    scientific_python: str = ''
     consent_version: str = ''
     consent_text: str = ''
     pseudonym_secret: str = ''
