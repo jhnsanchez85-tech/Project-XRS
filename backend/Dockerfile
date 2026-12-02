@@ -3,9 +3,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt requirements.lock.txt ./
 RUN pip install --no-cache-dir -r requirements.lock.txt && useradd --uid 10001 --create-home appuser
+COPY scientific-requirements.lock.txt ./
+RUN python -m venv /opt/projectxrs-scientific && /opt/projectxrs-scientific/bin/pip install --no-cache-dir -r scientific-requirements.lock.txt
 COPY app ./app
 COPY migrations ./migrations
-COPY migrate.py operations.py ./
+COPY migrate.py operations.py install_deposited.py ./
+ARG ARTIFACT_MANIFEST_SHA256
+RUN --mount=type=secret,id=projectxrs-original_b64 python install_deposited.py /run/secrets/projectxrs-original_b64 /research-private "$ARTIFACT_MANIFEST_SHA256"
+ENV SCIENTIFIC_PYTHON=/opt/projectxrs-scientific/bin/python
 USER appuser
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 2 --limit-concurrency 64"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --limit-concurrency 32"]
