@@ -1,0 +1,4 @@
+name,description,project_type,phase,objectives
+TEST - Community bridge,Fictional technical testing input; not a benchmark case.,Infrastructure,Planning,Verify project import and scenario visualization.
+TEST - Inventory rollout,Fictional technical testing input; not a benchmark case.,Software,Execution,"Verify editing, filtering and archive/restore."
+TEST - Research equipment setup,Fictional technical testing input; not a benchmark case.,Operations,Planning,Verify isolated project ownership.
