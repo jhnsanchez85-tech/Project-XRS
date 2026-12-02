@@ -1,0 +1,15 @@
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+.next/
+.next*/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.env.local
+!*.example
+research-private/
+playwright-report/
+test-results/

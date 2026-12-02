@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: projectxrs-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: ARTIFACT_MANIFEST_SHA256
+        sync: false
+      - key: ARTIFACT_DIRECTORY
+        value: /research-private
+      - key: STUDY_ENABLED
+        value: "false"
+      - key: ENVIRONMENT
+        value: production
+      - key: TERMS_VERSION
+        sync: false
+      - key: TERMS_TEXT
+        sync: false
+      - key: PRIVACY_VERSION
+        sync: false
+      - key: PRIVACY_TEXT
+        sync: false
+      - key: STUDY_ID
+        sync: false
+      - key: PSEUDONYM_SECRET
+        generateValue: true
