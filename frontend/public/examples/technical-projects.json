@@ -1,0 +1,23 @@
+[
+  {
+    "name": "TEST - Community bridge",
+    "description": "Fictional technical testing input; not a benchmark case.",
+    "project_type": "Infrastructure",
+    "phase": "Planning",
+    "objectives": "Verify project import and scenario visualization."
+  },
+  {
+    "name": "TEST - Inventory rollout",
+    "description": "Fictional technical testing input; not a benchmark case.",
+    "project_type": "Software",
+    "phase": "Execution",
+    "objectives": "Verify editing, filtering and archive/restore."
+  },
+  {
+    "name": "TEST - Research equipment setup",
+    "description": "Fictional technical testing input; not a benchmark case.",
+    "project_type": "Operations",
+    "phase": "Planning",
+    "objectives": "Verify isolated project ownership."
+  }
+]
