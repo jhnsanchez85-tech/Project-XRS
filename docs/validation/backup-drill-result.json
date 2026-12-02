@@ -1,0 +1,6 @@
+{
+  "encrypted_archive_sha256": "461ffa8bd75aeac868b88b62d46deb207c1a36098714eecd9b66e36428906824",
+  "restored_database": "projectxrs_restore_test_a20f356eee84403d",
+  "comparison": "Selected table counts and RLS flags match",
+  "scientific_results": "No scientific recommendations or participant data used"
+}
