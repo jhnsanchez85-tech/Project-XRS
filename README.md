@@ -8,7 +8,7 @@ Jhon Wilder Sanchez Obando · Nestor Dario Duque Mendez · Luis Ariosto Serna Ca
 
 Application source and engineering documentation are published here. This is an implemented application candidate, not a scientifically validated or production-approved release. No public Vercel or Render application URL has been verified. See [publication status](docs/PUBLICATION.md).
 
-The original frozen ProjectXRS v2.1 Python engine, Gold Standard, ranking configuration, canonical outputs and approved research instruments have not been supplied. Recommendation endpoints return HTTP 503 until a reviewed adapter and trusted artifacts pass canonical checks. Study enrollment remains closed. No scoring substitute, recommendations, benchmark measurements, participant responses or research results have been fabricated.
+The original author-provided v2.1 package has now been located and reproduced locally. The original harness and application bridge reproduce all 600 ordered Top-5 identities, with maximum bridge score error 0.0 against the deposited reference. A private installation is required; missing or invalid scientific artifacts still return HTTP 503. See [original-engine integration and validation](docs/deposited-integration.md). Study enrollment remains closed pending approved consent, evaluation instruments and trusted study packages. No scoring substitute, participant responses or research results have been fabricated.
 
 ## Application
 
