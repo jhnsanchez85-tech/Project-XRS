@@ -2,6 +2,7 @@
 .env.*
 !*.example
 projectxrs-original.b64
+projectxrs-original-part*.b64
 research-private
 __pycache__
 tests
