@@ -12,17 +12,20 @@ import sys
 import tarfile
 
 
-def install(source, destination, pin):
+def install(source, destination, pin, second=None):
     source, destination = Path(source), Path(destination).resolve()
-    if not source.exists():
+    sources = [source] + ([Path(second)] if second else [])
+    if not any(path.exists() for path in sources):
         return {'installed': False, 'reason': 'Scientific secret not supplied; recommendations stay unavailable.'}
+    if not all(path.exists() for path in sources):
+        raise ValueError('Incomplete scientific secret parts')
     if not pin or len(pin) != 64:
         raise ValueError('Scientific manifest trust pin required')
     if destination.exists():
         raise ValueError('Refusing to overwrite scientific files')
-    if source.stat().st_size > 1_000_000:
+    if sum(path.stat().st_size for path in sources) > 1_000_000:
         raise ValueError('Scientific secret exceeds upload limit')
-    compressed = base64.b64decode(source.read_bytes(), validate=True)
+    compressed = base64.b64decode(b''.join(path.read_bytes() for path in sources), validate=True)
     with tarfile.open(fileobj=io.BytesIO(compressed), mode='r:xz') as archive:
         members = archive.getmembers()
         if len(members) > 70 or sum(m.size for m in members) > 100_000_000:
@@ -60,4 +63,4 @@ def install(source, destination, pin):
 
 
 if __name__ == '__main__':
-    print(json.dumps(install(sys.argv[1], sys.argv[2], sys.argv[3])))
+    print(json.dumps(install(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)))
