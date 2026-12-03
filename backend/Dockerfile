@@ -9,7 +9,7 @@ COPY app ./app
 COPY migrations ./migrations
 COPY migrate.py operations.py install_deposited.py ./
 ARG ARTIFACT_MANIFEST_SHA256
-RUN --mount=type=secret,id=projectxrs-original_b64 python install_deposited.py /run/secrets/projectxrs-original_b64 /research-private "$ARTIFACT_MANIFEST_SHA256"
+RUN --mount=type=secret,id=projectxrs-original-part1_b64 --mount=type=secret,id=projectxrs-original-part2_b64 python install_deposited.py /run/secrets/projectxrs-original-part1_b64 /research-private "$ARTIFACT_MANIFEST_SHA256" /run/secrets/projectxrs-original-part2_b64
 ENV SCIENTIFIC_PYTHON=/opt/projectxrs-scientific/bin/python
 USER appuser
 EXPOSE 8000
