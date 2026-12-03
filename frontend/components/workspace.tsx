@@ -120,6 +120,7 @@ export default function Workspace({
   >("platform");
   const researchAccess = signed && isResearcher(role);
   const [engine, setEngine] = useState(false);
+  const [checkingEngine, setCheckingEngine] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -174,7 +175,8 @@ export default function Workspace({
       engine_ready: boolean;
     }>("/health")
       .then((h) => setEngine(h.engine_ready))
-      .catch(() => setEngine(false));
+      .catch(() => setEngine(false))
+      .finally(() => setCheckingEngine(false));
     api<typeof policies>("/policies")
       .then(setPolicies)
       .catch(() => setPolicies(null));
@@ -607,11 +609,27 @@ export default function Workspace({
                   ⌘
                 </span>
                 <div>
-                  <strong>{engine ? t.ready : t.engineTitle}</strong>
-                  <p>{engine ? "ProjectXRS v2.1" : t.engineBody}</p>
+                  <strong>
+                    {checkingEngine
+                      ? "Connecting to the scientific engine"
+                      : engine
+                        ? t.ready
+                        : t.engineTitle}
+                  </strong>
+                  <p>
+                    {checkingEngine
+                      ? "The service may take a few minutes to wake up after inactivity. Recommendations remain locked until validation completes."
+                      : engine
+                        ? "ProjectXRS v2.1"
+                        : t.engineBody}
+                  </p>
                 </div>
                 <span className="engine-label">
-                  {engine ? t.ready : t.pending}
+                  {checkingEngine
+                    ? "Checking availability…"
+                    : engine
+                      ? t.ready
+                      : t.pending}
                 </span>
               </div>
               {(!signed || authMode === "reset") && (
@@ -1405,7 +1423,13 @@ export default function Workspace({
                 <p>Luis Ariosto Serna Cardona</p>
               </div>
               <h2>{t.status}</h2>
-              <p>{engine ? t.ready : t.pending}</p>
+              <p>
+                {checkingEngine
+                  ? "Checking scientific engine availability…"
+                  : engine
+                    ? t.ready
+                    : t.pending}
+              </p>
               <p>{t.engineBody}</p>
               <a
                 href="https://github.com/jhnsanchez85-tech/Project-XRS"
