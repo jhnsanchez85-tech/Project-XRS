@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+const fixtureApi = process.env.XRS_TEST_API_URL || "http://127.0.0.1:8001";
 test.describe("Controlled provider transport with real API and PostgreSQL", () => {
   test.skip(
     !process.env.XRS_CONNECTED_TESTS,
@@ -11,7 +12,7 @@ test.describe("Controlled provider transport with real API and PostgreSQL", () =
   ) {
     const session = await (
       await page.request.get(
-        "http://127.0.0.1:8001/__browser_fixture/session?role=" + role,
+        fixtureApi + "/__browser_fixture/session?role=" + role,
       )
     ).json();
     await page.route("https://projectxrs-auth.test/**", async (route) => {
@@ -56,17 +57,49 @@ test.describe("Controlled provider transport with real API and PostgreSQL", () =
     return session;
   }
 
+  test("login waits for the authoritative profile before exposing connected navigation", async ({
+    page,
+  }) => {
+    let releaseProfile!: () => void;
+    let profileRequested!: () => void;
+    const released = new Promise<void>((resolve) => {
+      releaseProfile = resolve;
+    });
+    const requested = new Promise<void>((resolve) => {
+      profileRequested = resolve;
+    });
+    await page.route(fixtureApi + "/v1/me", async (route) => {
+      profileRequested();
+      await released;
+      await route.continue();
+    });
+    const attempt = login(page);
+    try {
+      await requested;
+      await expect(page.locator(".topbar .account-type")).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Profile and account", exact: true }),
+      ).toHaveCount(0);
+    } finally {
+      releaseProfile();
+    }
+    await attempt;
+    await page
+      .getByRole("button", { name: "Profile and account", exact: true })
+      .click();
+    await expect(
+      page.getByLabel("Display name", { exact: true }),
+    ).toBeVisible();
+  });
+
   test("fictional inputs produce saved risk visualizations without scientific results", async ({
     page,
   }) => {
     const session = await login(page);
-    const response = await page.request.post(
-      "http://127.0.0.1:8001/v1/projects",
-      {
-        headers: { Authorization: "Bearer " + session.access_token },
-        data: { name: "Analytics technical fixture " + crypto.randomUUID() },
-      },
-    );
+    const response = await page.request.post(fixtureApi + "/v1/projects", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      data: { name: "Analytics technical fixture " + crypto.randomUUID() },
+    });
     expect(response.status()).toBe(201);
     await page.goto("/projects/" + (await response.json()).id);
     await expect(
@@ -281,7 +314,7 @@ test.describe("Controlled provider transport with real API and PostgreSQL", () =
   }) => {
     const target = await (
       await page.request.get(
-        "http://127.0.0.1:8001/__browser_fixture/session?role=platform_user",
+        fixtureApi + "/__browser_fixture/session?role=platform_user",
       )
     ).json();
     await login(page, "administrator");
@@ -303,7 +336,7 @@ test.describe("Controlled provider transport with real API and PostgreSQL", () =
         .getByRole("cell", { name: "admin.role_changed", exact: true })
         .first(),
     ).toBeVisible();
-    const stale = await page.request.get("http://127.0.0.1:8001/v1/me", {
+    const stale = await page.request.get(fixtureApi + "/v1/me", {
       headers: { Authorization: `Bearer ${target.access_token}` },
     });
     expect(stale.status()).toBe(401);
