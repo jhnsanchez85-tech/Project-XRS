@@ -11,5 +11,6 @@ __pycache__/
 .env.local
 !*.example
 research-private/
+projectxrs-original.b64
 playwright-report/
 test-results/
