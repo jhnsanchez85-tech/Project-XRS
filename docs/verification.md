@@ -24,6 +24,6 @@ Production dependency audit: frontend reported zero known advisories; backend OS
 - GitHub documentation publication attempt returned HTTP 403 (integration lacks repository Contents write access). No remote commit or public deployment is claimed.
 
 
-## Original-engine integration revision � December 2, 2026
+## Original-engine integration revision — December 2, 2026
 
 The original author-provided v2.1 package was subsequently located. Its 59 deposited checksums, both canonical hashes, 600 ordered Top-5 identities and original XAI fidelity checks passed. The application bridge has maximum canonical score error 0.0. The separate authentic-release test passed with the trusted private manifest installed (1 passed); the ordinary backend suite passed with disposable PostgreSQL coverage (55 passed, 1 canonical skip when not configured). Frontend lint, 4 unit tests, TypeScript and production builds passed. This revision also addresses an early connected-navigation race discovered by the browser suite; 16 connected browser tests and 8 public browser tests now pass on desktop/mobile. The connected suite uses controlled provider transport with real API/JWT/PostgreSQL; it does not prove live Supabase email registration. The local test server has a 20-connection budget, so browser workers are bounded to two and API pools to five per process. Hosted deployment remains in progress. See [deposited integration](deposited-integration.md) for provenance, exact environment, scope and private hosting. No participant responses were generated.
