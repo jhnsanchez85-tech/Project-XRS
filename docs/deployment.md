@@ -1,6 +1,6 @@
 # Vercel + Render deployment
 
-Source publication has been authorized and completed. No public application URL has yet been verified. A temporary Render PostgreSQL 16 instance is now available with migrations and a restricted runtime role; it expires January 1, 2027. Follow [original-engine integration](deposited-integration.md) for the private scientific build secret and validated installation. A permanent production database, live account/email verification and verified public frontend/backend remain release gates.
+Source publication is complete. The public frontend is https://project-xrs.vercel.app and the Render API is https://projectxrs-api.onrender.com. Both returned HTTPS 200 on December 3, 2026; the API reported `engine_ready=true`, version `2.1`, after canonical startup validation. The frontend uses the real API and Supabase public configuration. Exact production CORS and Supabase redirect configuration are being verified; live registration, email confirmation and authenticated project workflows remain separate acceptance checks. The temporary Render PostgreSQL 16 instance has four migrations and a restricted runtime role; it expires January 1, 2027. See [original-engine integration](deposited-integration.md). Research collection remains closed.
 
 ## Database and backend
 
