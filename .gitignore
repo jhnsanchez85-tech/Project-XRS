@@ -12,5 +12,6 @@ __pycache__/
 !*.example
 research-private/
 projectxrs-original.b64
+projectxrs-original-part*.b64
 playwright-report/
 test-results/
