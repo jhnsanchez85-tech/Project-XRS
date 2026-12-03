@@ -1392,7 +1392,14 @@ export default function Workspace({
               )}
             </>
           )}
-          {view === "profile" && signed && <ProfilePanel onSaved={load} />}
+          {view === "profile" && signed && (
+            <ProfilePanel
+              onSaved={async () => {
+                await load();
+                setError("");
+              }}
+            />
+          )}
           {!signed && ["profile", "admin", "administration"].includes(view) && (
             <section className="form-panel">
               <h1>Sign in required</h1>
