@@ -597,6 +597,67 @@ export function ProfilePanel({ onSaved }: { onSaved: () => Promise<void> }) {
           {message}
         </p>
       )}
+      <details
+        className="form-panel"
+        open={profile?.terms_required || undefined}
+      >
+        <summary>
+          {policies?.local_evaluation
+            ? "Local technical testing notice"
+            : "Platform terms and privacy"}
+        </summary>
+        {profile?.terms_required && (
+          <p role="status">
+            Review the current terms and privacy notice, then accept below to
+            unlock your projects. Saving your profile does not accept the terms.
+          </p>
+        )}
+        <h2>Terms</h2>
+        <p className="policy-text">
+          {policies?.terms.text ||
+            "Approved terms have not been configured. Registration remains closed."}
+        </p>
+        <h2>Privacy</h2>
+        <p className="policy-text">
+          {policies?.privacy.text ||
+            "Approved privacy and retention policies have not been configured."}
+        </p>
+        {profile?.terms_required && policies?.registration_open && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(async () => {
+                await api("/me/terms", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    accepted: true,
+                    version: policies.terms.version,
+                  }),
+                });
+                await onSaved();
+                setMessage(
+                  policies.local_evaluation
+                    ? "Technical testing notice acknowledged."
+                    : "Current terms accepted.",
+                );
+                setProfile({ ...profile, terms_required: false });
+              });
+            }}
+          >
+            <label className="checkbox">
+              <input type="checkbox" required />
+              {policies?.local_evaluation
+                ? "I acknowledge the local technical testing and privacy notice. This is not research consent."
+                : "I accept the current platform terms. This is separate from informed research consent."}
+            </label>
+            <button>
+              {policies?.local_evaluation
+                ? "Acknowledge testing notice"
+                : "Accept platform terms"}
+            </button>
+          </form>
+        )}
+      </details>
       {profile && (
         <form
           className="form-panel"
@@ -651,58 +712,6 @@ export function ProfilePanel({ onSaved }: { onSaved: () => Promise<void> }) {
           <button className="primary">Save profile</button>
         </form>
       )}
-      <details className="form-panel">
-        <summary>
-          {policies?.local_evaluation
-            ? "Local technical testing notice"
-            : "Platform terms and privacy"}
-        </summary>
-        <h2>Terms</h2>
-        <p className="policy-text">
-          {policies?.terms.text ||
-            "Approved terms have not been configured. Registration remains closed."}
-        </p>
-        <h2>Privacy</h2>
-        <p className="policy-text">
-          {policies?.privacy.text ||
-            "Approved privacy and retention policies have not been configured."}
-        </p>
-        {profile?.terms_required && policies?.registration_open && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(async () => {
-                await api("/me/terms", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    accepted: true,
-                    version: policies.terms.version,
-                  }),
-                });
-                await onSaved();
-                setMessage(
-                  policies.local_evaluation
-                    ? "Technical testing notice acknowledged."
-                    : "Current terms accepted.",
-                );
-                setProfile({ ...profile, terms_required: false });
-              });
-            }}
-          >
-            <label className="checkbox">
-              <input type="checkbox" required />
-              {policies?.local_evaluation
-                ? "I acknowledge the local technical testing and privacy notice. This is not research consent."
-                : "I accept the current platform terms. This is separate from informed research consent."}
-            </label>
-            <button>
-              {policies?.local_evaluation
-                ? "Acknowledge testing notice"
-                : "Accept platform terms"}
-            </button>
-          </form>
-        )}
-      </details>
       <div className="form-panel">
         <h2>Account security and deletion</h2>
         <button
