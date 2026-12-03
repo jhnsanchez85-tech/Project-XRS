@@ -51,6 +51,11 @@ def original_check(root):
     with tempfile.TemporaryDirectory(prefix='pxrs-canonical-') as directory:
         copy = Path(directory) / 'release'
         shutil.copytree(root, copy, ignore=shutil.ignore_patterns('reproduced_outputs', '__pycache__'))
+        # copytree preserves the protected installation's directory modes.
+        # Only this disposable copy must permit the original harness to write.
+        copy.chmod(0o700)
+        for path in copy.rglob('*'):
+            path.chmod(0o700 if path.is_dir() else 0o600)
         run = subprocess.run([sys.executable, str(copy / '04_code/reproduce_projectxrs_v2_1.py')],
                              capture_output=True, text=True, timeout=240,
                              env=dict(os.environ, MPLBACKEND='Agg', PYTHONDONTWRITEBYTECODE='1'))
