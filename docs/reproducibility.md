@@ -1,8 +1,8 @@
 # Frozen v2.1 integration and validation
 
-## Missing dependency
+## Located and computationally verified original package
 
-The original engine was not present locally. The user-supplied GitHub repository returned `This repository is empty`. No original source, frozen Gold Standard, ranking configuration, RDF graph or canonical cases could be inspected. The scientific integration and benchmark comparison are therefore blocked. Do not describe the included boundary as the original algorithm.
+On December 2, 2026 the original author-provided v2.1 archive was located locally. All 59 deposited checksums, both canonical hashes, the 600-position ranking and the original XAI fidelity checks passed. The application bridge independently matches all 600 identities with maximum score error 0.0. Follow [the deposited integration instructions](deposited-integration.md) for actual installation, the locked environment, schema mapping, private Render delivery and measured scope. No original artifacts are committed here. The following generic contract remains relevant only to other separately reviewed adapter releases. Approved research consent/instruments and frozen study packages are still required before opening research.
 
 ## Required delivery from the scientific maintainers
 
