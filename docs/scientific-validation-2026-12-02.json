@@ -1,0 +1,32 @@
+{
+  "REPRODUCIBILITY_PASSED": true,
+  "ranking_sha256": "43148d44e283523811ee2bd76892e133353f97b5c091a05114ee91c3e160798c",
+  "gold_scientific_sha256": "7e94a9b2278baea141bf424fb801dd9cac418235f0912ff186edc13c1bb9cae0",
+  "metrics": {
+    "P@5": 0.9033333333333334,
+    "NDCG@5": 0.6865605551086154,
+    "MAP@5": 0.8683611111111113,
+    "MRR@5": 0.9652777777777779,
+    "Expert_Feasible@5": 0.7799999999999999
+  },
+  "applicable_pairs": 1087,
+  "Top5_rows": 600,
+  "XAI_counts": {
+    "scenarios": 120,
+    "local_topk_explanations": 600,
+    "contrastive_explanations": 480,
+    "score_counterfactuals": 480,
+    "scenario_counterfactual_records": 0,
+    "fidelity_rows": 600
+  },
+  "bridge_validation": {
+    "ordered_identities": 600,
+    "maximum_score_error": 0.0,
+    "score_tolerance": 1e-12,
+    "candidate_policy": "APPLICABILITY_FIRST"
+  },
+  "archive_sha256": "18a1be2c5a39fde737d285eb663a81013a7ebbe68d9300a8d447e0f6f8e06013",
+  "deposited_checksums_verified": 59,
+  "original_files_modified": false,
+  "scope": "HCF computational reproduction and bridge; no usability or participant results"
+}
