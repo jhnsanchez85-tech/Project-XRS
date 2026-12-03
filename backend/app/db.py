@@ -248,7 +248,9 @@ class ConsentRecord(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
-engine = create_engine(settings().database_url, pool_pre_ping=True)
+engine = create_engine(settings().database_url, pool_pre_ping=True,
+                       **({'pool_size': 3, 'max_overflow': 2, 'pool_timeout': 10}
+                          if settings().database_url.startswith('postgresql') else {}))
 Session = sessionmaker(engine, expire_on_commit=False)
 
 
