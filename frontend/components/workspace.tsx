@@ -1,5 +1,5 @@
 "use client";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
   auth,
@@ -113,6 +113,7 @@ export default function Workspace({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   const [signed, setSigned] = useState(false);
+  const authenticationInProgress = useRef(false);
   const [role, setRole] = useState<AccountRole>("platform_user");
   const [loginWorkspace, setLoginWorkspace] = useState<
     "platform" | "researcher"
@@ -179,8 +180,11 @@ export default function Workspace({
       .catch(() => setPolicies(null));
     if (!auth) return;
     const { data } = auth.auth.onAuthStateChange((event, session) => {
-      setSigned(!!session);
       if (event === "PASSWORD_RECOVERY") setAuthMode("reset");
+      // A password-login event precedes the authoritative backend role check.
+      // Do not expose connected navigation until that check finishes.
+      if (authenticationInProgress.current && event !== "SIGNED_OUT") return;
+      setSigned(!!session);
       if (!session && event !== "INITIAL_SESSION") {
         setRole("platform_user");
         setView("projects");
@@ -193,7 +197,6 @@ export default function Workspace({
         setSummary(null);
       }
     });
-    auth.auth.getSession().then(({ data }) => setSigned(!!data.session));
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -239,6 +242,7 @@ export default function Workspace({
   async function authenticate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    authenticationInProgress.current = true;
     await run(async () => {
       if (!auth) throw new Error(t.configured);
       if (authMode === "signup" && !policies?.registration_open)
@@ -272,6 +276,7 @@ export default function Workspace({
             );
           }
           setRole(profile.role);
+          setSigned(true);
           setView(
             loginWorkspace === "researcher" ? "administration" : "projects",
           );
@@ -282,6 +287,8 @@ export default function Workspace({
       }
       setMessage(authMode === "reset" ? t.resetSuccess : t.authSuccess);
       if (authMode === "reset") setAuthMode("login");
+    }).finally(() => {
+      authenticationInProgress.current = false;
     });
   }
   async function saveProject(e: FormEvent<HTMLFormElement>) {
