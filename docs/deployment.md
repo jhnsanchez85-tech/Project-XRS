@@ -1,6 +1,6 @@
 # Vercel + Render deployment
 
-No public URL has been deployed or verified. The supplied GitHub link is a scientific dependency source, not authorization to overwrite or populate that repository.
+Source publication has been authorized and completed. No public application URL has yet been verified. A temporary Render PostgreSQL 16 instance is now available with migrations and a restricted runtime role; it expires January 1, 2027. Follow [original-engine integration](deposited-integration.md) for the private scientific build secret and validated installation. A permanent production database, live account/email verification and verified public frontend/backend remain release gates.
 
 ## Database and backend
 
