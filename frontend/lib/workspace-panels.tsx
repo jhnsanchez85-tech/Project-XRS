@@ -176,6 +176,12 @@ export function ImportPanel({
     <section className="import-panel">
       <details>
         <summary>Import projects</summary>
+        {!enabled && (
+          <p className="notice" role="status">
+            Sign in to enable CSV, XLSX and JSON imports. Your files are imported
+            into your own project workspace. <a href="/login">Open sign in</a>.
+          </p>
+        )}
         <p className="helper">
           Upload CSV, XLSX or JSON. Review every row before confirming.
           Identical files and project rows are not silently imported twice.
