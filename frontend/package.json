@@ -8,7 +8,7 @@
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "lint": "node scripts/lint.cjs",
-    "test:unit": "node --test tests/unit.cjs",
+    "test:unit": "node --test tests/unit.cjs tests/evidence-presentation.cjs",
     "test:e2e": "playwright test",
     "format": "prettier --write app components lib tests *.ts"
   },
