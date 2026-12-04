@@ -26,6 +26,11 @@ import {
   ResearchMetrics,
 } from "../lib/research";
 import { AccountRole, accountLabel, isResearcher } from "../lib/accounts";
+import {
+  GroundedEvidence,
+  ContrastiveExplanation,
+  CounterfactualExplanation,
+} from "../lib/grounded-evidence";
 import { View, viewPaths, viewForPath } from "../lib/navigation";
 import { ProjectAnalytics, RecommendationCharts } from "../lib/analytics";
 
@@ -401,8 +406,9 @@ export default function Workspace({
             <div className="recommendation-heading">
               <span className="rank">{i + 1}</span>
               <h3>{r.title}</h3>
+              <code>{r.id}</code>
               {r.score !== undefined && (
-                <strong className="score">{r.score.toFixed(4)}</strong>
+                <strong className="score">{String(r.score)}</strong>
               )}
             </div>
             {r.decomposition && (
@@ -421,7 +427,7 @@ export default function Workspace({
                             }}
                           />
                         </span>
-                        {v.toFixed(4)}
+                        {String(v)}
                       </dd>
                     </div>
                   ))}
@@ -437,18 +443,14 @@ export default function Workspace({
               >
                 <summary>{t.evidence}</summary>
                 {r.evidence.map((ev, j) => (
-                  <blockquote key={j}>
-                    <small>{ev.kind}</small>
-                    <p>{ev.text}</p>
-                    {ev.source_uri && <code>{ev.source_uri}</code>}
-                  </blockquote>
+                  <GroundedEvidence key={j} evidence={ev} />
                 ))}
               </details>
             )}
             {r.contrastive && (
               <details>
                 <summary>{t.contrastive}</summary>
-                <p>{r.contrastive}</p>
+                <ContrastiveExplanation raw={r.contrastive} />
               </details>
             )}
             {r.counterfactual && (
@@ -458,7 +460,7 @@ export default function Workspace({
                 }}
               >
                 <summary>{t.counterfactual}</summary>
-                <p>{r.counterfactual}</p>
+                <CounterfactualExplanation raw={r.counterfactual} />
               </details>
             )}
           </li>
@@ -593,16 +595,31 @@ export default function Workspace({
                   <h1>{t.title}</h1>
                   <p className="lede">{t.intro}</p>
                 </div>
-                <button
-                  className="primary"
-                  disabled={!signed || busy}
-                  onClick={() => {
-                    setEditing(null);
-                    setProjectForm(true);
-                  }}
-                >
-                  ＋ {t.create}
-                </button>
+                <div className="actions">
+                  <button
+                    className="primary"
+                    disabled={!signed || busy}
+                    onClick={() => {
+                      setEditing(null);
+                      setProjectForm(true);
+                    }}
+                  >
+                    ＋ {t.create}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const panel = document.getElementById("project-import");
+                      panel?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                      panel?.focus();
+                    }}
+                  >
+                    Import Projects
+                  </button>
+                </div>
               </div>
               <div className={`engine-banner ${engine ? "connected" : ""}`}>
                 <span className="engine-icon" aria-hidden="true">
