@@ -270,6 +270,105 @@ test.describe("Controlled provider transport with real API and PostgreSQL", () =
     ).toBeVisible();
   });
 
+  for (const format of ["csv", "xlsx", "json"]) {
+    test(`guided ${format} import persists and reports invalid rows`, async ({
+      page,
+    }) => {
+      const session = await login(page);
+      await page
+        .getByRole("button", { name: "Import Projects", exact: true })
+        .click();
+      await expect(
+        page.getByRole("region", { name: "Project import workflow" }),
+      ).toBeFocused();
+      const template = await page.request.get(
+        `${fixtureApi}/v1/imports/template?format=${format}`,
+        {
+          headers: { Authorization: "Bearer " + session.access_token },
+        },
+      );
+      expect(template.status()).toBe(200);
+      const chooserPromise = page.waitForEvent("filechooser");
+      await page
+        .getByRole("button", {
+          name: "Import " + format.toUpperCase(),
+          exact: true,
+        })
+        .click();
+      await (
+        await chooserPromise
+      ).setFiles({
+        name: "template." + format,
+        mimeType: "application/octet-stream",
+        buffer: await template.body(),
+      });
+      await expect(
+        page.getByRole("heading", { name: "Import preview · 1 rows" }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Confirm import", exact: true })
+        .click();
+      await expect(
+        page.getByText("1 projects imported; 0 duplicate rows skipped."),
+      ).toBeVisible();
+      await page.reload();
+      await expect(
+        page
+          .locator("article.project-row")
+          .filter({ hasText: "Fictional software delivery project" }),
+      ).toHaveCount(1);
+      const chooserAgain = page.waitForEvent("filechooser");
+      await page
+        .getByRole("button", {
+          name: "Import " + format.toUpperCase(),
+          exact: true,
+        })
+        .click();
+      await (
+        await chooserAgain
+      ).setFiles({
+        name: "template." + format,
+        mimeType: "application/octet-stream",
+        buffer: await template.body(),
+      });
+      await expect(
+        page.getByText(
+          "This file has already been confirmed. No duplicate projects were added.",
+        ),
+      ).toBeVisible();
+      const invalidChooser = page.waitForEvent("filechooser");
+      await page
+        .getByRole("button", { name: "Import JSON", exact: true })
+        .click();
+      await (
+        await invalidChooser
+      ).setFiles({
+        name: "invalid.json",
+        mimeType: "application/json",
+        buffer: Buffer.from('[{"name":"","start_date":"12/01/2026"}]'),
+      });
+      await expect(
+        page
+          .getByRole("region", { name: "Project import workflow" })
+          .getByRole("alert"),
+      ).toContainText("Row 1, column name");
+      await expect(
+        page
+          .getByRole("region", { name: "Project import workflow" })
+          .getByRole("alert"),
+      ).toContainText("column start_date");
+      expect(
+        (
+          await (
+            await page.request.get(fixtureApi + "/v1/projects", {
+              headers: { Authorization: "Bearer " + session.access_token },
+            })
+          ).json()
+        ).length,
+      ).toBe(1);
+    });
+  }
+
   test("profile preferences persist and ordinary accounts cannot open administrative routes", async ({
     page,
   }) => {
