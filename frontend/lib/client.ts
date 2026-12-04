@@ -36,10 +36,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
         ? body.detail
         : Array.isArray(body.detail)
           ? body.detail
-              .map(
-                (error: { loc?: (string | number)[]; msg?: string }) =>
-                  `${error.loc?.filter((x) => x !== "body").join(".") || "Input"}: ${error.msg || "Invalid value"}`,
-              )
+              .map((error: { loc?: (string | number)[]; msg?: string }) => {
+                const loc = error.loc?.filter((x) => x !== "body") || [];
+                return `${loc[0] === "rows" ? `Row ${loc[1]}${loc.length > 2 ? `, column ${loc.slice(2).join(".")}` : ""}` : loc.join(".") || "Input"}: ${error.msg || "Invalid value"}`;
+              })
               .join("; ")
           : `Request failed (${response.status})`;
     throw new Error(detail);
