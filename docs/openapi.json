@@ -1461,6 +1461,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ImportConfirmation"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2206,6 +2223,40 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportConfirmation": {
+        "properties": {
+          "selected_rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 100.0,
+                  "minimum": 1.0
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Rows"
+          },
+          "allow_name_conflicts": {
+            "items": {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Allow Name Conflicts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ImportConfirmation"
       },
       "IncidentInput": {
         "properties": {
