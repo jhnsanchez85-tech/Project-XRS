@@ -1,4 +1,5 @@
 import { Recommendation } from "./client";
+import { useState } from "react";
 
 export function describe(values: number[]) {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b),
@@ -25,9 +26,23 @@ type TimedRun = {
   version_id: string;
   status: string;
   recommendations: Recommendation[];
+  created_at?: string;
   timings?: { ranking_seconds: number | null; total_seconds: number | null };
 };
-export function OperationalPerformance({ runs }: { runs: TimedRun[] }) {
+export function OperationalPerformance({
+  runs: savedRuns,
+}: {
+  runs: TimedRun[];
+}) {
+  const [since, setSince] = useState("");
+  const cutoff = since ? new Date(since).getTime() : null;
+  const runs =
+    cutoff !== null && Number.isFinite(cutoff)
+      ? savedRuns.filter(
+          (run) =>
+            run.created_at && new Date(run.created_at).getTime() >= cutoff,
+        )
+      : savedRuns;
   const completed = runs.filter((run) => run.status === "completed");
   const measured = completed.flatMap((run) =>
     typeof run.timings?.ranking_seconds === "number"
@@ -44,6 +59,19 @@ export function OperationalPerformance({ runs }: { runs: TimedRun[] }) {
       aria-label="Operational performance dashboard"
     >
       <h3>Operational performance</h3>
+      <label>
+        Include runs created on or after
+        <input
+          type="datetime-local"
+          value={since}
+          onChange={(event) => setSince(event.target.value)}
+        />
+      </label>
+      <p className="helper">
+        The date filter uses your browser's local time and changes this view
+        only. {savedRuns.length - runs.length} earlier records are excluded;
+        their data is retained.
+      </p>
       <p>
         Saved project runs: {runs.length}; completed: {completed.length};
         failed: {runs.filter((run) => run.status === "failed").length}.
