@@ -221,7 +221,21 @@ test.describe("Controlled provider transport with real API and PostgreSQL", () =
     page,
   }) => {
     await login(page);
-    await page.getByText("Import projects", { exact: true }).first().click();
+    for (const format of ["xlsx", "csv", "json"]) {
+      const chooserPromise = page.waitForEvent("filechooser");
+      await page
+        .getByRole("button", {
+          name: "Import " + format.toUpperCase(),
+          exact: true,
+        })
+        .click();
+      const chooser = await chooserPromise;
+      expect(chooser.isMultiple()).toBe(false);
+      await expect(
+        page.getByLabel("Import projects", { exact: true }),
+      ).toHaveAttribute("accept", "." + format);
+      await chooser.setFiles([]);
+    }
     const name = "Import browser " + crypto.randomUUID();
     const buffer = Buffer.from(JSON.stringify([{ name }, { name }]));
     await page.getByLabel("Import projects", { exact: true }).setInputFiles({
