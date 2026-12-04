@@ -156,6 +156,8 @@ export function ImportPanel({
   enabled: boolean;
   onImported: () => Promise<void>;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const selectedFormat = useRef<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -174,12 +176,13 @@ export function ImportPanel({
   };
   return (
     <section className="import-panel">
-      <details>
-        <summary>Import projects</summary>
+      <div>
+        <h3>Import projects</h3>
         {!enabled && (
           <p className="notice" role="status">
-            Sign in to enable CSV, XLSX and JSON imports. Your files are imported
-            into your own project workspace. <a href="/login">Open sign in</a>.
+            Sign in to enable CSV, XLSX and JSON imports. Your files are
+            imported into your own project workspace.{" "}
+            <a href="/login">Open sign in</a>.
           </p>
         )}
         <p className="helper">
@@ -187,62 +190,98 @@ export function ImportPanel({
           Identical files and project rows are not silently imported twice.
           Maximum 2 MiB and 100 rows.
         </p>
-        <div className="actions">
-          {["csv", "xlsx", "json"].map((format) => (
+        <div
+          className="actions"
+          role="group"
+          aria-label="Import a project file"
+        >
+          {["xlsx", "csv", "json"].map((format) => (
             <button
+              type="button"
+              className="primary"
               key={format}
               disabled={!enabled || busy}
-              onClick={() =>
-                run(() =>
-                  download(
-                    "/imports/template?format=" + format,
-                    "projectxrs-template." + format,
-                  ),
-                )
-              }
+              onClick={() => {
+                selectedFormat.current = format;
+                if (fileInput.current) {
+                  fileInput.current.accept = "." + format;
+                  fileInput.current.click();
+                }
+              }}
             >
-              Download {format.toUpperCase()} template
+              Import {format.toUpperCase()}
             </button>
           ))}
         </div>
-        <p>
-          Technical examples (fictional inputs only):{" "}
-          <a href="/examples/technical-projects.json" download>
-            Download example JSON
-          </a>
-          {" · "}
-          <a href="/examples/technical-projects.csv" download>
-            Download example CSV
-          </a>
-          . Import, review the preview, then confirm.
-        </p>
-        <label>
-          Select project file
-          <input
-            aria-label="Import projects"
-            type="file"
-            accept=".csv,.xlsx,.json"
-            disabled={!enabled || busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              setPreview(null);
-              if (file)
-                run(async () => {
-                  if (file.size > 2 * 1024 * 1024)
-                    throw new Error("Maximum import size is 2 MiB");
-                  const form = new FormData();
-                  form.set("file", file);
-                  setPreview(
-                    await api<Preview>("/imports/preview", {
-                      method: "POST",
-                      body: form,
-                    }),
+        <details>
+          <summary>Download templates and examples</summary>
+          <div className="actions">
+            {["csv", "xlsx", "json"].map((format) => (
+              <button
+                key={format}
+                disabled={!enabled || busy}
+                onClick={() =>
+                  run(() =>
+                    download(
+                      "/imports/template?format=" + format,
+                      "projectxrs-template." + format,
+                    ),
+                  )
+                }
+              >
+                Download {format.toUpperCase()} template
+              </button>
+            ))}
+          </div>
+          <p>
+            Technical examples (fictional inputs only):{" "}
+            <a href="/examples/technical-projects.json" download>
+              Download example JSON
+            </a>
+            {" · "}
+            <a href="/examples/technical-projects.csv" download>
+              Download example CSV
+            </a>
+            . Import, review the preview, then confirm.
+          </p>
+        </details>
+        <input
+          ref={fileInput}
+          hidden
+          aria-label="Import projects"
+          type="file"
+          accept=".csv,.xlsx,.json"
+          disabled={!enabled || busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            setPreview(null);
+            if (file)
+              run(async () => {
+                if (
+                  selectedFormat.current &&
+                  !file.name
+                    .toLowerCase()
+                    .endsWith("." + selectedFormat.current)
+                )
+                  throw new Error(
+                    "Select a ." +
+                      selectedFormat.current +
+                      " file for this import button.",
                   );
-                });
-              e.target.value = "";
-            }}
-          />
-        </label>
+                if (file.size > 2 * 1024 * 1024)
+                  throw new Error("Maximum import size is 2 MiB");
+                const form = new FormData();
+                form.set("file", file);
+                setPreview(
+                  await api<Preview>("/imports/preview", {
+                    method: "POST",
+                    body: form,
+                  }),
+                );
+              });
+            e.target.value = "";
+          }}
+        />
         {error && (
           <p role="alert" className="notice error">
             {error}
@@ -310,7 +349,7 @@ export function ImportPanel({
             </button>
           </>
         )}
-      </details>
+      </div>
     </section>
   );
 }
