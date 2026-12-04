@@ -11,7 +11,7 @@ from sqlalchemy import select,func
 from sqlalchemy.orm import Session
 from .db import session,Profile,Project,Scenario,ScenarioVersion,DecisionRun,Decision,ImportBatch,AccountRequest,Enrollment,now
 from .auth import current_user,User
-from .schemas import ProjectInput,ScenarioInput,ProfileInput,RunInput,DecisionInput
+from .schemas import ProjectInput,ProjectImportInput,ImportConfirmation,ScenarioInput,ProfileInput,RunInput,DecisionInput
 from .access import own_project,own_scenario,own_version,own_run,project_payload,project_fields,scenario_payload,add_version,audit
 from .imports import parse_projects,MAX_BYTES
 from .science import frozen,present,digest,ScienceUnavailable
@@ -167,14 +167,17 @@ def export_project(identifier:str,user:User=Depends(current_user),db:Session=Dep
 
 @router.get('/imports/template')
 def import_template(format:str='csv',user:User=Depends(current_user)):
-    row={'name':'','description':'','project_type':'','phase':'','objectives':'','responsible':''}
-    if format=='json': return Response(json.dumps([row],indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename=projectxrs-template.json'})
+    row={'name':'Fictional software delivery project','description':'Synthetic example. Replace this row with your project.',
+         'project_type':'Software','phase':'Planning','objectives':'Deliver a test milestone',
+         'responsible':'Test team','start_date':'2026-01-01','end_date':'2026-12-31',
+         'status':'active','operational_constraints':'{"budget":"Synthetic limit"}'}
+    if format=='json': return Response(json.dumps([{**row,'operational_constraints':json.loads(row['operational_constraints'])}],indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename=projectxrs-template.json'})
     if format=='xlsx':
         from openpyxl import Workbook
-        workbook=Workbook();workbook.active.append(list(row));out=io.BytesIO();workbook.save(out);workbook.close()
+        workbook=Workbook();workbook.active.append(list(row));workbook.active.append(list(row.values()));out=io.BytesIO();workbook.save(out);workbook.close()
         return Response(out.getvalue(),media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers={'Content-Disposition':'attachment; filename=projectxrs-template.xlsx'})
     if format!='csv': raise HTTPException(422,'Use csv, xlsx or json')
-    out=io.StringIO();writer=csv.DictWriter(out,fieldnames=list(row));writer.writeheader()
+    out=io.StringIO();writer=csv.DictWriter(out,fieldnames=list(row));writer.writeheader();writer.writerow(row)
     return Response(out.getvalue(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=projectxrs-template.csv'})
 
 
@@ -195,11 +198,28 @@ async def preview_import(file:UploadFile,user:User=Depends(current_user),db:Sess
         if now()>expires:
             batch.rows=[row.model_dump(mode='json') for row in rows];batch.expires_at=now()+timedelta(hours=24)
             audit(db,user,'import.preview_refreshed',batch.id,row_count=len(rows));db.commit()
-    return {'id':batch.id,'status':batch.status,'rows':batch.rows,'expires_at':batch.expires_at,'already_imported':batch.status=='confirmed'}
+    return {'id':batch.id,'status':batch.status,'rows':batch.rows,'expires_at':batch.expires_at,
+            'conflicts':import_conflicts(batch.rows,user,db),'already_imported':batch.status=='confirmed'}
+
+
+def import_conflicts(rows,user,db):
+    projects=list(db.scalars(select(Project).where(Project.owner_id==user.id)))
+    hashes={p.content_hash or digest(ProjectInput.model_validate(project_fields(p)).model_dump(mode='json')) for p in projects}
+    names={p.name.casefold() for p in projects}
+    conflicts=[]
+    for index,row in enumerate(rows,1):
+        body=ProjectImportInput.model_validate(row)
+        sha=digest(body.model_dump(mode='json',exclude={'status'}))
+        kind='exact_duplicate' if sha in hashes else 'same_name' if body.name.casefold() in names else None
+        if kind: conflicts.append({'row':index,'kind':kind,'message':
+            'Identical project content already exists or repeats in this file; it will be skipped.' if kind=='exact_duplicate' else
+            'A different project has this name. Skip this row, or explicitly keep it as a separate project.'})
+        hashes.add(sha);names.add(body.name.casefold())
+    return conflicts
 
 
 @router.post('/imports/{identifier}/confirm')
-def confirm_import(identifier:str,user:User=Depends(current_user),db:Session=Depends(session)):
+def confirm_import(identifier:str,body:ImportConfirmation|None=None,user:User=Depends(current_user),db:Session=Depends(session)):
     db.scalar(select(Profile).where(Profile.id==user.id).with_for_update())
     batch=db.scalar(select(ImportBatch).where(ImportBatch.id==identifier,ImportBatch.owner_id==user.id).with_for_update())
     if not batch: raise HTTPException(404,'Import preview not found')
@@ -207,17 +227,28 @@ def confirm_import(identifier:str,user:User=Depends(current_user),db:Session=Dep
     expires=batch.expires_at if batch.expires_at.tzinfo else batch.expires_at.replace(tzinfo=timezone.utc)
     if now()>expires: raise HTTPException(409,'Preview expired. Upload the file again to review it')
     # Validate every row before creating anything, including previews stored before a schema update.
-    validated=[ProjectInput.model_validate(row) for row in batch.rows]
+    validated=[ProjectImportInput.model_validate(row) for row in batch.rows]
+    selection=body or ImportConfirmation()
+    selected=set(selection.selected_rows) if selection.selected_rows is not None else set(range(1,len(validated)+1))
+    allowed=set(selection.allow_name_conflicts)
+    if not selected.issubset(set(range(1,len(validated)+1))) or not allowed.issubset(selected):
+        raise HTTPException(422,'Select only rows shown in this preview.')
+    conflicts=import_conflicts(batch.rows,user,db)
+    unresolved=[c['row'] for c in conflicts if c['kind']=='same_name' and c['row'] in selected and c['row'] not in allowed]
+    if unresolved: raise HTTPException(409,'Resolve same-name conflicts before confirming: rows '+', '.join(map(str,unresolved)))
     existing={p.content_hash or digest(ProjectInput.model_validate(project_fields(p)).model_dump(mode='json')):p.id
               for p in db.scalars(select(Project).where(Project.owner_id==user.id))}
     ids=[];added=0
-    for body in validated:
-        sha=digest(body.model_dump(mode='json'))
+    for index,project_body in enumerate(validated,1):
+        if index not in selected: continue
+        sha=digest(project_body.model_dump(mode='json',exclude={'status'}))
         identifier=existing.get(sha)
         if not identifier:
-            item=Project(owner_id=user.id,content_hash=sha,**body.model_dump());db.add(item);db.flush()
+            item=Project(owner_id=user.id,content_hash=sha,**project_body.model_dump());db.add(item);db.flush()
             identifier=item.id;existing[sha]=identifier;added+=1
         ids.append(identifier)
     batch.project_ids=ids;batch.status='confirmed';audit(db,user,'import.confirmed',batch.id,imported=added,duplicates=len(ids)-added)
     db.commit()
-    return {'project_ids':ids,'imported':added,'duplicates':len(ids)-added,'already_imported':False}
+    duplicates=sum(c['kind']=='exact_duplicate' for c in conflicts)
+    return {'project_ids':ids,'imported':added,'duplicates':duplicates,
+            'skipped':max(0,len(validated)-added-duplicates),'already_imported':False}
